@@ -384,6 +384,28 @@ export async function previewCode(code: string) {
 }
 
 export function originFrom(request: Request) {
+  const publicUrl = process.env.AUTHFA_PUBLIC_URL?.trim();
+  if (publicUrl) {
+    const invalidPublicUrl = "AUTHFA_PUBLIC_URL deve ser uma origem HTTP/HTTPS, sem credenciais, caminho, parâmetros ou fragmento.";
+    let configured: URL;
+    try {
+      configured = new URL(publicUrl);
+    } catch {
+      throw new Error(invalidPublicUrl);
+    }
+    if (
+      !["http:", "https:"].includes(configured.protocol) ||
+      configured.username ||
+      configured.password ||
+      configured.pathname !== "/" ||
+      configured.search ||
+      configured.hash
+    ) {
+      throw new Error(invalidPublicUrl);
+    }
+    return configured.origin;
+  }
+
   const url = new URL(request.url);
   const forwardedHost = request.headers.get("x-forwarded-host");
   const forwardedProto = request.headers.get("x-forwarded-proto");

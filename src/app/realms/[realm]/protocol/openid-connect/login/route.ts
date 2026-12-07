@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { SSO_COOKIE, sessionCookieOptions } from "@/server/cookies";
 import { authenticate, createSession, recordEvent } from "@/server/directory";
-import { issueAuthorizationCode, OidcError, validateAuthorizeRequest } from "@/server/oidc";
+import { issueAuthorizationCode, OidcError, originFrom, validateAuthorizeRequest } from "@/server/oidc";
 import { signSessionToken } from "@/server/token-cookie";
 
 export async function POST(request: Request, context: { params: Promise<{ realm: string }> }) {
@@ -18,7 +18,7 @@ export async function POST(request: Request, context: { params: Promise<{ realm:
   const password = String(form.get("password") ?? "");
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 
-  const back = new URL(`/realms/${realmName}/protocol/openid-connect/auth`, request.url);
+  const back = new URL(`/realms/${realmName}/protocol/openid-connect/auth`, originFrom(request));
   for (const [key, value] of [
     ["client_id", clientId],
     ["redirect_uri", redirectUri],
