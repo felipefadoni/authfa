@@ -13,6 +13,7 @@ const items = [
   { href: "/sessions", label: "Sessões", icon: "sessions" },
   { href: "/events", label: "Eventos", icon: "events" },
   { href: "/integrate", label: "Como integrar", icon: "integrate" },
+  { href: "/api-docs", label: "API Docs", icon: "api" },
 ] as const;
 
 function active(pathname: string, href: string) {

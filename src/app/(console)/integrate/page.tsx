@@ -119,7 +119,31 @@ export default async function IntegratePage() {
         <p>O acesso expira no tempo configurado em Ajustes do realm. O outro sistema pode renovar sozinho por até 30 dias. Cada renovação invalida a anterior.</p>
       </Step>
 
-      <Step number="5" title="Se não funcionar, confira nesta ordem">
+      <Step number="5" title="Cadastre usuários a partir do outro sistema">
+        <p>
+          O outro sistema pode criar o usuário neste realm sem passar pelo console. Ele se autentica com o Client ID e o Segredo em Basic Auth.
+          O header <code>Host</code> da chamada precisa ser uma das URLs permitidas desse cliente. Cliente público não usa esta API.
+        </p>
+        <div className="guide-table">
+          <Field name="Grupos" hint="Lista os perfis que o sistema pode vincular." value={`${issuer}/api/groups`} />
+          <Field name="Usuários" hint="Cria o usuário ou atualiza se o nome já existir." value={`${issuer}/api/users`} />
+        </div>
+        <p>A lista de grupos é um GET. O cadastro é um POST com este JSON:</p>
+        <pre className="guide-env">{`{
+  "username": "maria",
+  "email": "maria@exemplo.com",
+  "firstName": "Maria",
+  "lastName": "Souza",
+  "password": "uma-senha-de-8",
+  "groupId": "id-retornado-em-grupos"
+}`}</pre>
+        <p>
+          <code>enabled</code> é opcional e vale verdadeiro se faltar. Se o usuário já existir, nome, e-mail, senha e o grupo são atualizados. O grupo
+          anterior é substituído. Administradores do realm não podem ser alterados por esta API.
+        </p>
+      </Step>
+
+      <Step number="6" title="Se não funcionar, confira nesta ordem">
         <ul>
           <li>A Redirect URI do outro sistema é igual à cadastrada no cliente, inclusive http ou https e a barra no final.</li>
           <li>A origem do outro sistema está em URLs permitidas. Sem isso, o login é recusado.</li>
@@ -130,7 +154,7 @@ export default async function IntegratePage() {
         </ul>
       </Step>
 
-      <Step number="6" title="Cole este .env no outro sistema">
+      <Step number="7" title="Cole este .env no outro sistema">
         <p>Copie o bloco, cole no arquivo .env e troque só o Client ID e o Segredo pelos valores da tela do cliente.</p>
         <pre className="guide-env">{`AUTH_ISSUER=${issuer}
 AUTH_AUTHORIZATION_URL=${base}/auth
@@ -142,7 +166,9 @@ AUTH_CLIENT_ID=COLE_O_CLIENT_ID
 AUTH_CLIENT_SECRET=COLE_O_SEGREDO
 AUTH_REDIRECT_URI=COLE_A_MESMA_REDIRECT_URI
 AUTH_ALLOWED_URL=COLE_A_MESMA_URL_PERMITIDA
-AUTH_SCOPES=openid profile email`}</pre>
+AUTH_SCOPES=openid profile email
+AUTH_GROUPS_URL=${issuer}/api/groups
+AUTH_USERS_URL=${issuer}/api/users`}</pre>
       </Step>
       </div>
     </>

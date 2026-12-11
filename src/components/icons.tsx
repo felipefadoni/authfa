@@ -127,6 +127,7 @@ const navPaths = {
   sessions: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
   events: "M5 6h14v12H5V6Zm0 4h14M8 4v2M16 4v2",
   integrate: "M8 12h8M13 8l4 4-4 4M5 6v12",
+  api: "M7 8h10M7 12h10M7 16h6M5 4h14v16H5V4Z",
 } as const;
 
 export function NavIcon({ name }: { name: keyof typeof navPaths }) {
