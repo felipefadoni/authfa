@@ -54,23 +54,31 @@ function readIds(formData: FormData, name: string) {
     .filter((value): value is string => typeof value === "string" && value.length > 0);
 }
 
-function readRedirects(value: FormDataEntryValue | null) {
+function readUrlList(value: FormDataEntryValue | null, label: string) {
   const lines = String(value ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  if (lines.length === 0) return { error: "Informe ao menos uma redirect URI." };
+  if (lines.length === 0) return { error: `Informe ao menos uma ${label}.` };
   for (const line of lines) {
     try {
       const url = new URL(line);
       if (url.protocol !== "http:" && url.protocol !== "https:") {
-        return { error: "As redirect URIs precisam usar http ou https." };
+        return { error: `As ${label} precisam usar http ou https.` };
       }
     } catch {
-      return { error: `Redirect URI inválida: ${line}` };
+      return { error: `${label} inválida: ${line}` };
     }
   }
   return { uris: lines };
+}
+
+function readRedirects(value: FormDataEntryValue | null) {
+  return readUrlList(value, "redirect URI");
+}
+
+function readAllowedUrls(value: FormDataEntryValue | null) {
+  return readUrlList(value, "URL permitida");
 }
 
 export async function loginAction(formData: FormData) {
@@ -265,14 +273,14 @@ export async function createClientAction(formData: FormData) {
   const context = await requireConsoleContext();
   const redirects = readRedirects(formData.get("redirectUris"));
   if ("error" in redirects) bail("/clients/new", redirects.error ?? "Redirect URI inválida.");
+  const allowed = readAllowedUrls(formData.get("allowedUrls"));
+  if ("error" in allowed) bail("/clients/new", allowed.error ?? "URL permitida inválida.");
   const parsed = z
     .object({
-      clientId: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, "O client id usa letras minúsculas, números e hífen."),
       name: z.string().min(1).max(80),
       description: z.string().max(240),
     })
     .safeParse({
-      clientId: String(formData.get("clientId") ?? "").trim(),
       name: String(formData.get("name") ?? "").trim(),
       description: String(formData.get("description") ?? "").trim(),
     });
@@ -282,11 +290,11 @@ export async function createClientAction(formData: FormData) {
     const id = await createClient({
       realmId: context.realm.id,
       actorId: context.user.id,
-      clientId: parsed.data.clientId,
       name: parsed.data.name,
       description: parsed.data.description,
       publicClient: formData.get("publicClient") === "on",
       redirectUris: redirects.uris ?? [],
+      allowedUrls: allowed.uris ?? [],
       ip: await requestIp(),
     });
     redirect(`/clients/${id}`);
@@ -301,6 +309,8 @@ export async function updateClientAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   const redirects = readRedirects(formData.get("redirectUris"));
   if ("error" in redirects) bail(`/clients/${id}`, redirects.error ?? "Redirect URI inválida.");
+  const allowed = readAllowedUrls(formData.get("allowedUrls"));
+  if ("error" in allowed) bail(`/clients/${id}`, allowed.error ?? "URL permitida inválida.");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) bail(`/clients/${id}`, "Informe o nome.");
   try {
@@ -311,6 +321,7 @@ export async function updateClientAction(formData: FormData) {
       name,
       description: String(formData.get("description") ?? "").trim(),
       redirectUris: redirects.uris ?? [],
+      allowedUrls: allowed.uris ?? [],
       enabled: formData.get("enabled") === "on",
       standardFlow: formData.get("standardFlow") === "on",
       ip: await requestIp(),

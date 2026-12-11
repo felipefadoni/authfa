@@ -26,6 +26,23 @@ export function safeEqual(left: string, right: string) {
   return timingSafeEqual(a, b);
 }
 
+const ALPHANUMERIC = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const CLIENT_ID_LENGTH = 64;
+const CLIENT_SECRET_LENGTH = 128;
+
+function randomAlphanumeric(length: number) {
+  const bytes = randomBytes(length);
+  let value = "";
+  for (let index = 0; index < length; index += 1) {
+    value += ALPHANUMERIC[bytes[index]! % ALPHANUMERIC.length];
+  }
+  return value;
+}
+
+export function generateClientId() {
+  return randomAlphanumeric(CLIENT_ID_LENGTH);
+}
+
 export function generateSecret() {
-  return randomBytes(24).toString("base64url");
+  return randomAlphanumeric(CLIENT_SECRET_LENGTH);
 }

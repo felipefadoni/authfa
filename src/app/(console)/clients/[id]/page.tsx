@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/notice";
 import { PageHeader } from "@/components/page-header";
+import { SecretValue } from "@/components/secret-value";
 import { readParams } from "@/lib/query";
 import { deleteClientAction, regenerateSecretAction, updateClientAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
@@ -24,6 +25,7 @@ export default async function ClientPage({
   if (!client) notFound();
 
   const redirects = parseJsonList(client.redirect_uris);
+  const allowedUrls = parseJsonList(client.web_origins);
   const headerStore = await headers();
   const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
   const proto = headerStore.get("x-forwarded-proto") ?? "http";
@@ -39,69 +41,90 @@ export default async function ClientPage({
     <>
       <PageHeader title={client.name} />
       <Notice error={query.error} saved={query.saved} />
-      <form className="panel" action={updateClientAction}>
+      <form className="sheet" action={updateClientAction}>
         <input type="hidden" name="id" value={client.id} />
-        <p className="lede">Client ID {client.client_id}</p>
-        <label className="field">
-          <span>Nome</span>
+        <div className="sheet-row">
+          <div>
+            <strong>Client ID</strong>
+            <span>Cole no outro sistema. Não muda.</span>
+          </div>
+          <SecretValue value={client.client_id} />
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Segredo</strong>
+            <span>{client.public_client || !client.secret ? "Cliente público, sem segredo." : "Guarde só no servidor do outro sistema."}</span>
+          </div>
+          {client.public_client || !client.secret ? <code>—</code> : <SecretValue value={client.secret} />}
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Nome</strong>
+            <span>Como este acesso aparece na lista.</span>
+          </div>
           <input name="name" required defaultValue={client.name} />
-        </label>
-        <label className="field">
-          <span>Descrição</span>
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Descrição</strong>
+            <span>Opcional.</span>
+          </div>
           <input name="description" defaultValue={client.description} />
-        </label>
-        <label className="field">
-          <span>Redirect URIs</span>
-          <textarea name="redirectUris" required defaultValue={redirects.join("\n")} />
-        </label>
-        <label className="check">
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Redirect URI</strong>
+            <span>Tem que ser igual à do outro sistema.</span>
+          </div>
+          <input name="redirectUris" required defaultValue={redirects[0] ?? ""} spellCheck={false} />
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>URL permitida</strong>
+            <span>Se a origem da chamada não for esta, o login é recusado.</span>
+          </div>
+          <input name="allowedUrls" required defaultValue={allowedUrls[0] ?? ""} spellCheck={false} />
+        </div>
+        <label className="sheet-row sheet-check">
+          <div>
+            <strong>Cliente ativo</strong>
+            <span>Desligado, o login deste acesso para.</span>
+          </div>
           <input type="checkbox" name="enabled" defaultChecked={Boolean(client.enabled)} />
-          Cliente ativo
         </label>
-        <label className="check">
+        <label className="sheet-row sheet-check">
+          <div>
+            <strong>Authorization code</strong>
+            <span>Fluxo usado pelo outro sistema para entrar.</span>
+          </div>
           <input type="checkbox" name="standardFlow" defaultChecked={Boolean(client.standard_flow)} />
-          Authorization code flow
         </label>
-        <div className="field">
-          <span>Segredo</span>
-          {client.public_client || !client.secret ? (
-            <p className="secret">Cliente público, sem segredo.</p>
-          ) : (
-            <p className="secret">{client.secret}</p>
-          )}
+        <div className="sheet-row">
+          <div>
+            <strong>Discovery</strong>
+            <span>Endereço que descreve o login deste realm.</span>
+          </div>
+          <code>{origin}/realms/{context.realm.name}/.well-known/openid-configuration</code>
         </div>
-        <button className="btn btn-primary" type="submit">
-          Salvar
-        </button>
-      </form>
-      <div className="panel">
-        <span className="section-label">Endpoints</span>
-        <p className="endpoint">{origin}/realms/{context.realm.name}/.well-known/openid-configuration</p>
-        {redirects[0] ? (
-          <a className="btn btn-ghost" href={authUrl.pathname + authUrl.search}>
-            Testar login
-          </a>
-        ) : null}
-        {client.client_id === "customer-app" ? (
-          <p className="lede">No teste, entre como maya / Acme12345!.</p>
-        ) : null}
-        <div className="actions">
+        <div className="sheet-actions">
+          <button className="btn btn-primary" type="submit">
+            Salvar
+          </button>
+          {redirects[0] ? (
+            <a className="btn btn-ghost" href={authUrl.pathname + authUrl.search}>
+              Testar login
+            </a>
+          ) : null}
           {client.public_client ? null : (
-            <form action={regenerateSecretAction}>
-              <input type="hidden" name="id" value={client.id} />
-              <button className="btn btn-ghost" type="submit">
-                Gerar outro segredo
-              </button>
-            </form>
-          )}
-          <form action={deleteClientAction}>
-            <input type="hidden" name="id" value={client.id} />
-            <button className="btn btn-danger" type="submit">
-              Remover cliente
+            <button className="btn btn-ghost" type="submit" formAction={regenerateSecretAction}>
+              Gerar outro segredo
             </button>
-          </form>
+          )}
+          <button className="btn btn-danger" type="submit" formAction={deleteClientAction}>
+            Remover
+          </button>
         </div>
-      </div>
+      </form>
     </>
   );
 }

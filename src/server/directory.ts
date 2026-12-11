@@ -3,7 +3,7 @@ import "server-only";
 import { exportPKCS8, exportSPKI, generateKeyPair } from "jose";
 import type { Knex } from "knex";
 import { getDb } from "@/server/db";
-import { generateSecret, hashPassword, verifyPassword } from "@/server/passwords";
+import { generateClientId, generateSecret, hashPassword, verifyPassword } from "@/server/passwords";
 import { parseLoginTheme, type LoginTheme } from "@/lib/login-theme";
 import { ready } from "@/server/schema";
 
@@ -515,31 +515,30 @@ export async function getClientByClientId(realmId: string, clientId: string) {
 export async function createClient(input: {
   realmId: string;
   actorId: string;
-  clientId: string;
   name: string;
   description: string;
   publicClient: boolean;
   redirectUris: string[];
+  allowedUrls: string[];
   ip: string;
 }) {
   const db = await database();
   const id = crypto.randomUUID();
+  const clientId = generateClientId();
   const secret = input.publicClient ? null : generateSecret();
   const now = new Date().toISOString();
 
   await db.transaction(async (trx) => {
-    const duplicate = await trx("clients").where({ realm_id: input.realmId, client_id: input.clientId }).first();
-    if (duplicate) throw new DomainError("Já existe um cliente com esse identificador.");
     await trx("clients").insert({
       id,
       realm_id: input.realmId,
-      client_id: input.clientId,
+      client_id: clientId,
       name: input.name,
       description: input.description,
       secret,
       public_client: input.publicClient ? 1 : 0,
       redirect_uris: JSON.stringify(input.redirectUris),
-      web_origins: JSON.stringify(originsFrom(input.redirectUris)),
+      web_origins: JSON.stringify(input.allowedUrls),
       enabled: 1,
       standard_flow: 1,
       created_at: now,
@@ -549,7 +548,7 @@ export async function createClient(input: {
       realm_id: input.realmId,
       type: "CLIENT_CREATED",
       user_id: input.actorId,
-      details: input.clientId,
+      details: clientId,
       ip: input.ip,
       created_at: now,
     });
@@ -565,6 +564,7 @@ export async function updateClient(input: {
   name: string;
   description: string;
   redirectUris: string[];
+  allowedUrls: string[];
   enabled: boolean;
   standardFlow: boolean;
   ip: string;
@@ -576,7 +576,7 @@ export async function updateClient(input: {
       name: input.name,
       description: input.description,
       redirect_uris: JSON.stringify(input.redirectUris),
-      web_origins: JSON.stringify(originsFrom(input.redirectUris)),
+      web_origins: JSON.stringify(input.allowedUrls),
       enabled: input.enabled ? 1 : 0,
       standard_flow: input.standardFlow ? 1 : 0,
     });

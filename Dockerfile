@@ -1,8 +1,8 @@
-FROM node:24.21.0-bookworm-slim AS base
+FROM node:26.13.1-bookworm-slim AS base
 
 ENV PNPM_HOME="/pnpm" \
-    PATH="/pnpm:/usr/local/bin:$PATH" \
-    NEXT_TELEMETRY_DISABLED=1
+  PATH="/pnpm:/usr/local/bin:$PATH" \
+  NEXT_TELEMETRY_DISABLED=1
 
 RUN npm install -g pnpm@12.11.2
 
@@ -26,12 +26,12 @@ FROM base AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1 \
-    PORT=3000 \
-    HOSTNAME=0.0.0.0
+  NEXT_TELEMETRY_DISABLED=1 \
+  PORT=3000 \
+  HOSTNAME=0.0.0.0
 
 RUN groupadd --system --gid 1001 nodejs \
-    && useradd --system --uid 1001 --gid nodejs --home-dir /app --shell /usr/sbin/nologin nextjs
+  && useradd --system --uid 1001 --gid nodejs --home-dir /app --shell /usr/sbin/nologin nextjs
 
 COPY --from=build --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=build --chown=nextjs:nodejs /app/pnpm-lock.yaml ./pnpm-lock.yaml

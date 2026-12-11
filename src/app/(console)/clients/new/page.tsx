@@ -13,30 +13,48 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Novo cliente" />
       <Notice error={query.error} />
-      <form className="panel" action={createClientAction}>
-        <label className="field">
-          <span>Nome</span>
-          <input name="name" required />
-        </label>
-        <label className="field">
-          <span>Client ID</span>
-          <input name="clientId" required placeholder="minha-aplicacao" />
-        </label>
-        <label className="field">
-          <span>Descrição</span>
+      <form className="sheet" action={createClientAction}>
+        <p className="lede">O Client ID é gerado ao salvar. O segredo só aparece se o cliente não for público.</p>
+        <div className="sheet-row">
+          <div>
+            <strong>Nome</strong>
+            <span>Como você reconhece este acesso na lista.</span>
+          </div>
+          <input name="name" required placeholder="Site de tarefas" />
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Descrição</strong>
+            <span>Opcional.</span>
+          </div>
           <input name="description" />
-        </label>
-        <label className="field">
-          <span>Redirect URIs</span>
-          <textarea name="redirectUris" required defaultValue="http://localhost:3000/callback" />
-        </label>
-        <label className="check">
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>Redirect URI</strong>
+            <span>O outro sistema volta para este endereço depois do login.</span>
+          </div>
+          <input name="redirectUris" required defaultValue="http://localhost:3000/callback" spellCheck={false} />
+        </div>
+        <div className="sheet-row">
+          <div>
+            <strong>URL permitida</strong>
+            <span>Se a origem da chamada não for esta, o login é recusado.</span>
+          </div>
+          <input name="allowedUrls" required defaultValue="http://localhost:3000" spellCheck={false} />
+        </div>
+        <label className="sheet-row sheet-check">
+          <div>
+            <strong>Cliente público</strong>
+            <span>Marque só se o sistema roda no navegador e não consegue guardar senha. Nesse caso não há segredo.</span>
+          </div>
           <input type="checkbox" name="publicClient" />
-          Cliente público, sem segredo
         </label>
-        <button className="btn btn-primary" type="submit">
-          Criar cliente
-        </button>
+        <div className="sheet-actions">
+          <button className="btn btn-primary" type="submit">
+            Criar cliente
+          </button>
+        </div>
       </form>
     </>
   );

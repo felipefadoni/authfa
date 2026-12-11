@@ -56,11 +56,30 @@ async function realmAndClient(realmName: string, clientId: string) {
   return { realm, client };
 }
 
+function requestOrigin(value: string) {
+  const url = new URL(value);
+  return url.origin;
+}
+
+function assertAllowedUrl(client: ClientRecord, target: string) {
+  const allowed = parseJsonList(client.web_origins);
+  let origin = "";
+  try {
+    origin = requestOrigin(target);
+  } catch {
+    origin = "";
+  }
+  if (!target || (!allowed.includes(target) && !allowed.includes(origin))) {
+    throw new OidcError("invalid_request", 400, "A URL não está cadastrada nas URLs permitidas deste cliente.");
+  }
+}
+
 function assertRedirect(client: ClientRecord, redirectUri: string) {
   const allowed = parseJsonList(client.redirect_uris);
   if (!redirectUri || !allowed.includes(redirectUri)) {
     throw new OidcError("invalid_request", 400, "redirect_uri não está autorizado para este cliente.");
   }
+  assertAllowedUrl(client, redirectUri);
 }
 
 export function authorizationErrorRedirect(redirectUri: string, state: string, error: string, description: string) {
@@ -434,6 +453,16 @@ export async function allowedLogoutRedirect(realmName: string, redirectUri: stri
   await ready();
   const realm = await findRealmByName(realmName);
   if (!realm || !redirectUri) return false;
-  const clients = await getDb()("clients").where({ realm_id: realm.id }).select("redirect_uris");
-  return clients.some((client: { redirect_uris: string }) => parseJsonList(client.redirect_uris).includes(redirectUri));
+  const clients = await getDb()("clients").where({ realm_id: realm.id }).select("redirect_uris", "web_origins");
+  return clients.some((client: { redirect_uris: string; web_origins: string }) => {
+    const redirects = parseJsonList(client.redirect_uris);
+    const allowed = parseJsonList(client.web_origins);
+    let origin = "";
+    try {
+      origin = new URL(redirectUri).origin;
+    } catch {
+      origin = "";
+    }
+    return redirects.includes(redirectUri) && (allowed.includes(redirectUri) || allowed.includes(origin));
+  });
 }
