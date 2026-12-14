@@ -1,6 +1,7 @@
 import "server-only";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { CONSOLE_RETURN_HEADER, loginHref } from "@/lib/login-return";
 import { redirect } from "next/navigation";
 import { CONSOLE_COOKIE, REALM_COOKIE } from "@/server/cookies";
 import {
@@ -35,15 +36,15 @@ export async function readConsoleClaims() {
 }
 
 export async function requireConsoleContext(): Promise<ConsoleContext> {
+  const requestHeaders = await headers();
+  const next = requestHeaders.get(CONSOLE_RETURN_HEADER) ?? "/";
   const claims = await readConsoleClaims();
-  if (!claims) redirect("/login");
+  if (!claims) redirect(loginHref(next));
 
   const session = await activeSession(claims.sid);
   const user = await getUserById(claims.sub);
   if (!session || !user || !user.enabled) {
-    const jar = await cookies();
-    jar.delete(CONSOLE_COOKIE);
-    redirect("/login?error=Sess%C3%A3o%20encerrada");
+    redirect(loginHref(next, "Sessão encerrada"));
   }
 
   const realms = await manageableRealms(user.id);

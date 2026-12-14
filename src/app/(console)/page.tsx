@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DirectoryTable } from "@/components/directory-table";
+import { ChevronIcon, NavIcon } from "@/components/icons";
+import { PageHeader } from "@/components/page-header";
 import { colorFrom, formatWhen, personAvatar } from "@/lib/format";
 import { toneAt } from "@/lib/tones";
 import { deleteUserAction, setUserEnabledAction } from "@/server/actions";
@@ -15,24 +17,34 @@ export default async function OverviewPage() {
 
   return (
     <>
+      <PageHeader
+        title="Visão geral"
+        description={`Identidades e aplicações do realm ${context.realm.displayName}.`}
+        action={{ href: "/users/new", label: "Novo usuário" }}
+      />
+
       <div className="stat-row">
-        <Link className="stat stat-sand" href="/users">
-          <span>Usuários</span>
+        <Link className="stat" href="/users">
+          <span><NavIcon name="users" /> Usuários</span>
           <strong>{context.stats.users}</strong>
         </Link>
-        <Link className="stat stat-mist" href="/clients">
-          <span>Clientes</span>
+        <Link className="stat" href="/clients">
+          <span><NavIcon name="clients" /> Clientes</span>
           <strong>{context.stats.clients}</strong>
         </Link>
-        <Link className="stat stat-lilac" href="/sessions">
-          <span>Sessões</span>
+        <Link className="stat" href="/sessions">
+          <span><NavIcon name="sessions" /> Sessões</span>
           <strong>{context.stats.sessions}</strong>
         </Link>
       </div>
 
       <div className="home-split">
-        <section>
-          <h2>Pessoas recentes</h2>
+        <section className="overview-panel">
+          <div className="overview-panel-head">
+            <h2>Pessoas recentes</h2>
+            <Link href="/users">Ver usuários</Link>
+          </div>
+          {users.length === 0 ? <p className="overview-empty">Nenhum usuário neste realm.</p> : null}
           <ul className="people-list">
             {users.slice(0, 3).map((user) => (
               <li key={user.id}>
@@ -52,19 +64,23 @@ export default async function OverviewPage() {
             ))}
           </ul>
         </section>
-        <section className="client-board">
-          <div className="client-board-top">
-            <strong>{clients.length}</strong>
-            <Link href="/clients">Ver todos</Link>
+        <section className="overview-panel">
+          <div className="overview-panel-head">
+            <h2>Aplicações conectadas</h2>
+            <Link href="/clients">Ver clientes</Link>
           </div>
-          <p>clientes OpenID neste realm</p>
-          <div className="client-pills">
+          {clients.length === 0 ? <p className="overview-empty">Nenhum cliente neste realm.</p> : null}
+          <ul className="client-list">
             {clients.slice(0, 3).map((client) => (
-              <Link key={client.id} href={`/clients/${client.id}`}>
-                {client.name}
-              </Link>
+              <li key={client.id}>
+                <Link href={`/clients/${client.id}`}>
+                  <span className="record-symbol"><NavIcon name="clients" /></span>
+                  <span><strong>{client.name}</strong><small>OpenID Connect</small></span>
+                  <ChevronIcon />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       </div>
 

@@ -7,20 +7,22 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { revokeSessionAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listSessions } from "@/server/directory";
+import { listSessionsPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Sessões" };
 
 export default async function SessionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const sessions = await listSessions(context.realm.id, query.q);
+  const result = await listSessionsPage(context.realm.id, query);
+  const sessions = result.rows;
 
   return (
     <>
-      <PageHeader title="Sessões" />
+      <PageHeader title="Sessões" description="Acompanhe os acessos ativos e revogue sessões quando necessário." />
       <Notice error={query.error} />
-      <p className="section-label">Sessões ativas</p>
+      <ListFilters path="/sessions" query={query} placeholder="Nome, usuário ou endereço IP" />
       <DirectoryTable
         columns={{ name: "Usuário", middle: "Origem", modified: "Início", meta: "Expira" }}
         empty="Nenhuma sessão ativa."
@@ -36,6 +38,7 @@ export default async function SessionsPage({ searchParams }: { searchParams: Pro
           menu: [{ type: "action" as const, label: "Revogar", action: revokeSessionAction, fields: { id: session.id }, danger: true }],
         }))}
       />
+      <ListPagination path="/sessions" query={query} pagination={result} />
     </>
   );
 }

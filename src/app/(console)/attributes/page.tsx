@@ -7,7 +7,8 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { deleteAttributeAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listUserAttributes } from "@/server/directory";
+import { listAttributesPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Campos" };
 
@@ -18,20 +19,14 @@ export default async function AttributesPage({
 }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const attributes = await listUserAttributes(context.realm.id);
-  const term = query.q.toLowerCase();
-  const visible = term
-    ? attributes.filter((attribute) => attribute.label.toLowerCase().includes(term) || attribute.name.toLowerCase().includes(term))
-    : attributes;
+  const result = await listAttributesPage(context.realm.id, query);
+  const visible = result.rows;
 
   return (
     <>
-      <PageHeader title="Campos" action={{ href: "/attributes/new", label: "Novo campo" }} />
+      <PageHeader title="Campos" description="Campos personalizados do cadastro. Os valores são incluídos no token e no userinfo com o nome técnico." action={{ href: "/attributes/new", label: "Novo campo" }} />
       <Notice error={query.error} />
-      <p className="lede">
-        Cada campo aparece no cadastro do usuário, no mesmo nível de usuário, e-mail e nome. O valor vai no token e no userinfo com o nome
-        técnico.
-      </p>
+      <ListFilters path="/attributes" query={query} placeholder="Rótulo ou nome técnico" filter={{ label: "Obrigatoriedade", options: [{ value: "required", label: "Obrigatórios" }, { value: "optional", label: "Opcionais" }] }} />
       <DirectoryTable
         columns={{ name: "Rótulo", middle: "Nome no login", modified: "Criado em", meta: "Obrigatório" }}
         empty="Nenhum campo neste realm."
@@ -49,6 +44,7 @@ export default async function AttributesPage({
           ],
         }))}
       />
+      <ListPagination path="/attributes" query={query} pagination={result} />
     </>
   );
 }

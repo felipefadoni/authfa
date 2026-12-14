@@ -27,11 +27,21 @@ export function Sidebar() {
 
   return (
     <nav className="nav" aria-label="Console">
-      {items.map((item) => (
-        <Link key={item.href} href={item.href} className={active(pathname, item.href) ? "active" : undefined} aria-current={active(pathname, item.href) ? "page" : undefined}>
-          <NavIcon name={item.icon} />
-          {item.label}
-        </Link>
+      {[
+        { label: "Workspace", entries: items.slice(0, 1) },
+        { label: "Identidade", entries: items.slice(1, 6) },
+        { label: "Monitoramento", entries: items.slice(6, 8) },
+        { label: "Desenvolvimento", entries: items.slice(8) },
+      ].map((group) => (
+        <div className="nav-group" key={group.label}>
+          <p className="nav-label">{group.label}</p>
+          {group.entries.map((item) => (
+            <Link key={item.href} href={item.href} className={active(pathname, item.href) ? "active" : undefined} aria-current={active(pathname, item.href) ? "page" : undefined}>
+              <NavIcon name={item.icon} />
+              {item.label}
+            </Link>
+          ))}
+        </div>
       ))}
     </nav>
   );

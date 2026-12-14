@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isHexColor, isSafeImageUrl, parseLoginTheme, type LoginTheme } from "@/lib/login-theme";
+import { loginHref, safeNext } from "@/lib/login-return";
 import { z } from "zod";
 import { CONSOLE_COOKIE, REALM_COOKIE, sessionCookieOptions } from "@/server/cookies";
 import { readConsoleClaims, requireConsoleContext } from "@/server/console";
@@ -100,7 +101,7 @@ export async function loginAction(formData: FormData) {
   const next = safeNext(String(formData.get("next") ?? ""));
   const ip = await requestIp();
   const result = await authenticateConsole(username, password, ip);
-  if ("error" in result) bail(`/login?next=${encodeURIComponent(next)}`, result.error ?? "Usuário ou senha inválidos.");
+  if ("error" in result) redirect(loginHref(next, result.error ?? "Usuário ou senha inválidos."));
 
   const session = await createSession({
     userId: result.user.id,
@@ -591,9 +592,4 @@ export async function updateRealmAction(formData: FormData) {
 export async function clientRedirects(realmId: string, id: string) {
   const client = await getClient(realmId, id);
   return client ? parseJsonList(client.redirect_uris) : [];
-}
-
-function safeNext(value: string) {
-  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/login")) return "/";
-  return value;
 }

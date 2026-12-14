@@ -18,7 +18,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Ajustes do realm" />
+      <PageHeader title="Ajustes do realm" description="Configurações gerais, validade dos tokens e endereços de autenticação." />
       <Notice error={query.error} saved={query.saved} />
       <form className="panel" action={updateRealmAction}>
         <label className="field">
@@ -37,9 +37,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <span>Discovery</span>
           <p className="endpoint">{issuer}/.well-known/openid-configuration</p>
         </div>
-        <button className="btn btn-primary" type="submit">
-          Salvar
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Salvar
+          </button>
+        </div>
       </form>
     </>
   );

@@ -218,9 +218,11 @@ export function LoginThemeForm({ theme }: { theme: LoginTheme }) {
             onChange={(event) => update({ passwordLabel: event.target.value })}
           />
         </label>
-        <button className="btn btn-primary" type="submit">
-          Salvar tela
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Salvar tela
+          </button>
+        </div>
       </form>
       <div className="stage stage-plain stage-preview" style={loginBackgroundStyle(preview)}>
         <section className="login-window">

@@ -16,7 +16,7 @@ export default async function ApiDocsPage() {
 
   return (
     <>
-      <PageHeader title="API Docs" />
+      <PageHeader title="API Docs" description="Referência dos endpoints, formatos de dados e respostas da API." />
       <ApiDocs realmName={context.realm.displayName} groupsUrl={`${issuer}/api/groups`} usersUrl={`${issuer}/api/users`} />
     </>
   );

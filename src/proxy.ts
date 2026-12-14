@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { CONSOLE_COOKIE } from "@/server/cookies";
+import { CONSOLE_RETURN_HEADER, loginHref } from "@/lib/login-return";
 import { readSessionToken } from "@/server/token-cookie";
 
 export async function proxy(request: NextRequest) {
@@ -8,7 +9,9 @@ export async function proxy(request: NextRequest) {
 
   try {
     await readSessionToken(token);
-    return NextResponse.next();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(CONSOLE_RETURN_HEADER, request.nextUrl.pathname + request.nextUrl.search);
+    return NextResponse.next({ request: { headers: requestHeaders } });
   } catch {
     const response = redirectLogin(request);
     response.cookies.delete(CONSOLE_COOKIE);
@@ -17,12 +20,8 @@ export async function proxy(request: NextRequest) {
 }
 
 function redirectLogin(request: NextRequest) {
-  const url = request.nextUrl.clone();
-  const next = request.nextUrl.pathname;
-  url.pathname = "/login";
-  url.search = "";
-  if (next !== "/") url.searchParams.set("next", next);
-  return NextResponse.redirect(url);
+  const next = request.nextUrl.pathname + request.nextUrl.search;
+  return NextResponse.redirect(new URL(loginHref(next), request.url));
 }
 
 export const config = {

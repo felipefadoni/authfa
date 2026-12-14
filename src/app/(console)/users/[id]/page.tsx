@@ -27,7 +27,7 @@ export default async function UserPage({
 
   return (
     <>
-      <PageHeader title={`${user.first_name} ${user.last_name}`} />
+      <PageHeader title={`${user.first_name} ${user.last_name}`} description="Dados da conta, credenciais e permissões de acesso." />
       <Notice error={query.error} saved={query.saved} />
       <form className="panel user-sheet" action={updateUserAction}>
         <input type="hidden" name="id" value={user.id} />

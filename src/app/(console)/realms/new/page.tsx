@@ -19,7 +19,7 @@ export default async function NewRealmPage({
 
   return (
     <>
-      <PageHeader title="Novo realm" />
+      <PageHeader title="Novo realm" description="Crie um espaço independente para identidades, aplicações e autenticação." />
       <Notice error={query.error} />
       <form className="panel" action={createRealmAction}>
         <p className="lede">O nome entra na URL do login. Exemplo: /realms/loja</p>
@@ -31,9 +31,11 @@ export default async function NewRealmPage({
           <span>Nome de exibição</span>
           <input name="displayName" required placeholder="Loja" />
         </label>
-        <button className="btn btn-primary" type="submit">
-          Criar realm
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Criar realm
+          </button>
+        </div>
       </form>
     </>
   );

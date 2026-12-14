@@ -7,20 +7,22 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { deleteRoleAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listRoles } from "@/server/directory";
+import { listMembershipPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Papéis" };
 
 export default async function RolesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const roles = await listRoles(context.realm.id, query.q);
+  const result = await listMembershipPage(context.realm.id, query, "roles");
+  const roles = result.rows;
 
   return (
     <>
-      <PageHeader title="Papéis" action={{ href: "/roles/new", label: "Novo papel" }} />
+      <PageHeader title="Papéis" description="Defina permissões e consulte os usuários associados a cada papel." action={{ href: "/roles/new", label: "Novo papel" }} />
       <Notice error={query.error} />
-      <p className="section-label">Papéis do realm</p>
+      <ListFilters path="/roles" query={query} placeholder="Nome ou descrição do papel" />
       <DirectoryTable
         columns={{ name: "Nome", middle: "Membros", modified: "Criado em", meta: "Descrição" }}
         empty="Nenhum papel encontrado."
@@ -39,6 +41,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
           ],
         }))}
       />
+      <ListPagination path="/roles" query={query} pagination={result} />
     </>
   );
 }

@@ -7,20 +7,22 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { deleteClientAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listClients } from "@/server/directory";
+import { listClientsPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Clientes" };
 
 export default async function ClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const clients = await listClients(context.realm.id, query.q);
+  const result = await listClientsPage(context.realm.id, query);
+  const clients = result.rows;
 
   return (
     <>
-      <PageHeader title="Clientes" action={{ href: "/clients/new", label: "Novo cliente" }} />
+      <PageHeader title="Clientes" description="Aplicações conectadas e configurações de autenticação OpenID Connect." action={{ href: "/clients/new", label: "Novo cliente" }} />
       <Notice error={query.error} />
-      <p className="section-label">OpenID Connect</p>
+      <ListFilters path="/clients" query={query} placeholder="Nome, Client ID ou descrição" filter={{ label: "Tipo ou status", options: [{ value: "public", label: "Públicos" }, { value: "confidential", label: "Confidenciais" }, { value: "active", label: "Ativos" }, { value: "inactive", label: "Inativos" }] }} />
       <DirectoryTable
         columns={{ name: "Nome", middle: "Protocolo", modified: "Criado em", meta: "Tipo" }}
         empty="Nenhum cliente encontrado."
@@ -38,6 +40,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
           ],
         }))}
       />
+      <ListPagination path="/clients" query={query} pagination={result} />
     </>
   );
 }

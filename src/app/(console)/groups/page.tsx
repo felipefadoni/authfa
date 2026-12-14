@@ -7,20 +7,22 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { deleteGroupAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listGroups } from "@/server/directory";
+import { listMembershipPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Grupos" };
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const groups = await listGroups(context.realm.id, query.q);
+  const result = await listMembershipPage(context.realm.id, query, "groups");
+  const groups = result.rows;
 
   return (
     <>
-      <PageHeader title="Grupos" action={{ href: "/groups/new", label: "Novo grupo" }} />
+      <PageHeader title="Grupos" description="Organize os usuários e seus vínculos neste realm." action={{ href: "/groups/new", label: "Novo grupo" }} />
       <Notice error={query.error} />
-      <p className="section-label">Grupos do realm</p>
+      <ListFilters path="/groups" query={query} placeholder="Nome ou descrição do grupo" />
       <DirectoryTable
         columns={{ name: "Nome", middle: "Membros", modified: "Criado em", meta: "Descrição" }}
         empty="Nenhum grupo encontrado."
@@ -39,6 +41,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
           ],
         }))}
       />
+      <ListPagination path="/groups" query={query} pagination={result} />
     </>
   );
 }

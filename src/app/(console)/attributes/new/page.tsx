@@ -15,7 +15,7 @@ export default async function NewAttributePage({
 
   return (
     <>
-      <PageHeader title="Novo campo" />
+      <PageHeader title="Novo campo" description="Adicione uma informação personalizada ao cadastro dos usuários." />
       <Notice error={query.error} />
       <form className="panel" action={createAttributeAction}>
         <label className="field">
@@ -34,9 +34,11 @@ export default async function NewAttributePage({
           <input type="checkbox" name="required" />
           Obrigatório no cadastro
         </label>
-        <button className="btn btn-primary" type="submit">
-          Criar campo
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Criar campo
+          </button>
+        </div>
       </form>
     </>
   );

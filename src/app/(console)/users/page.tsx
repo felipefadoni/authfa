@@ -7,20 +7,22 @@ import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { deleteUserAction, setUserEnabledAction } from "@/server/actions";
 import { requireConsoleContext } from "@/server/console";
-import { listUsers } from "@/server/directory";
+import { listUsersPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 export const metadata: Metadata = { title: "Usuários" };
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const users = await listUsers(context.realm.id, query.q);
+  const result = await listUsersPage(context.realm.id, query);
+  const users = result.rows;
 
   return (
     <>
-      <PageHeader title="Usuários" action={{ href: "/users/new", label: "Novo usuário" }} />
+      <PageHeader title="Usuários" description="Gerencie identidades, acessos e permissões deste realm." action={{ href: "/users/new", label: "Novo usuário" }} />
       <Notice error={query.error} />
-      <p className="section-label">{query.q ? `Busca por “${query.q}”` : "Diretório"}</p>
+      <ListFilters path="/users" query={query} placeholder="Nome, usuário ou e-mail" filter={{ label: "Status", options: [{ value: "active", label: "Ativos" }, { value: "inactive", label: "Inativos" }, { value: "temporary", label: "Senha temporária" }] }} />
       <DirectoryTable
         columns={{ name: "Nome", middle: "Papéis", modified: "Último acesso", meta: "Status" }}
         empty="Nenhum usuário encontrado."
@@ -45,6 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           ],
         }))}
       />
+      <ListPagination path="/users" query={query} pagination={result} />
     </>
   );
 }

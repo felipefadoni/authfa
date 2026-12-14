@@ -24,7 +24,7 @@ export default async function AttributePage({
 
   return (
     <>
-      <PageHeader title={attribute.label} />
+      <PageHeader title={attribute.label} description="Configure o rótulo e a obrigatoriedade deste campo no cadastro." />
       <Notice error={query.error} saved={query.saved} />
       <form className="panel" action={updateAttributeAction}>
         <input type="hidden" name="id" value={attribute.id} />
@@ -39,9 +39,11 @@ export default async function AttributePage({
           <input type="checkbox" name="required" defaultChecked={Boolean(attribute.required)} />
           Obrigatório no cadastro
         </label>
-        <button className="btn btn-primary" type="submit">
-          Salvar
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Salvar
+          </button>
+        </div>
       </form>
       <form action={deleteAttributeAction}>
         <input type="hidden" name="id" value={attribute.id} />

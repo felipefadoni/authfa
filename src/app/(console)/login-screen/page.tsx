@@ -19,7 +19,7 @@ export default async function LoginScreenPage({
 
   return (
     <>
-      <PageHeader title="Tela de login" />
+      <PageHeader title="Tela de login" description="Personalize a identidade visual e acompanhe a prévia do login deste realm." />
       <Notice error={query.error} saved={query.saved} />
       <LoginThemeForm theme={theme} />
     </>

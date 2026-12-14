@@ -2,7 +2,7 @@ type IconProps = { size?: number };
 
 export function LogoMark() {
   return (
-    <svg className="logo-mark" width="38" height="42" viewBox="0 0 48 52" aria-hidden="true">
+    <svg className="logo-mark" width="22" height="24" viewBox="0 0 48 52" aria-hidden="true">
       <defs>
         <linearGradient id="authfa-shield" x1="8" y1="2" x2="40" y2="50" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#4a4a4a" />

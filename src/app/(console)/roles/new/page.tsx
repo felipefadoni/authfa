@@ -10,7 +10,7 @@ export default async function NewRolePage({ searchParams }: { searchParams: Prom
   const query = await readParams(searchParams);
   return (
     <>
-      <PageHeader title="Novo papel" />
+      <PageHeader title="Novo papel" description="Defina um papel para associar permissões aos usuários." />
       <Notice error={query.error} />
       <form className="panel" action={createRoleAction}>
         <label className="field">
@@ -21,9 +21,11 @@ export default async function NewRolePage({ searchParams }: { searchParams: Prom
           <span>Descrição</span>
           <input name="description" />
         </label>
-        <button className="btn btn-primary" type="submit">
-          Criar papel
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Criar papel
+          </button>
+        </div>
       </form>
     </>
   );

@@ -18,9 +18,9 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <PageHeader title={group.name} />
+      <PageHeader title={group.name} description={group.description || "Consulte os membros associados a este grupo."} />
       <section className="panel">
-        <p className="lede">{group.description || "Sem descrição."}</p>
+        <h2 className="block-title">Membros</h2>
         <ul className="member-list">
           {group.members.map((member) => (
             <li key={member.id}>
@@ -32,7 +32,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           ))}
           {group.members.length === 0 ? <li>Nenhum membro.</li> : null}
         </ul>
-        <form action={deleteGroupAction}>
+        <form className="form-actions" action={deleteGroupAction}>
           <input type="hidden" name="id" value={group.id} />
           <button className="btn btn-danger" type="submit">
             Remover grupo

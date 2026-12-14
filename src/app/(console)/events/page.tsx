@@ -5,7 +5,8 @@ import { colorFrom, formatWhen, initials } from "@/lib/format";
 import { readParams } from "@/lib/query";
 import { toneAt } from "@/lib/tones";
 import { requireConsoleContext } from "@/server/console";
-import { listEvents } from "@/server/directory";
+import { listEventsPage } from "@/server/listings";
+import { ListFilters, ListPagination } from "@/components/list-controls";
 
 const labels: Record<string, string> = {
   LOGIN: "Login",
@@ -28,12 +29,13 @@ export const metadata: Metadata = { title: "Eventos" };
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const context = await requireConsoleContext();
   const query = await readParams(searchParams);
-  const events = await listEvents(context.realm.id, query.q);
+  const result = await listEventsPage(context.realm.id, query);
+  const events = result.rows;
 
   return (
     <>
-      <PageHeader title="Eventos" />
-      <p className="section-label">Auditoria</p>
+      <PageHeader title="Eventos" description="Histórico de autenticação e alterações realizadas neste realm." />
+      <ListFilters path="/events" query={query} placeholder="Usuário, detalhes ou endereço IP" filter={{ label: "Evento", options: Object.entries(labels).map(([value, label]) => ({ value, label })) }} />
       <DirectoryTable
         columns={{ name: "Evento", middle: "Quem", modified: "Quando", meta: "Origem" }}
         empty="Nenhum evento."
@@ -51,6 +53,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           menu: [],
         }))}
       />
+      <ListPagination path="/events" query={query} pagination={result} />
     </>
   );
 }

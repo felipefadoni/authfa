@@ -43,7 +43,7 @@ export default async function IntegratePage() {
 
   return (
     <>
-      <PageHeader title="Como integrar" />
+      <PageHeader title="Como integrar" description="Configure sua aplicação e implemente a autenticação com OpenID Connect." />
       <div className="guide">
       <p className="lede">
         Ligue outro sistema ao login do realm <strong>{context.realm.displayName}</strong>. Copie os valores como estão.

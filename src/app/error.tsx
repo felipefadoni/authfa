@@ -12,10 +12,10 @@ export default function RootError({ reset }: { error: Error; reset: () => void }
         </a>
       </aside>
       <div className="main-col">
-        <header className="hello">
+        <header className="page-head">
           <div>
             <h1>Algo quebrou</h1>
-            <p>Não foi possível carregar o Authfa.</p>
+            <p className="lede">Não foi possível carregar o Authfa.</p>
           </div>
         </header>
         <button className="btn btn-primary" type="button" onClick={reset}>

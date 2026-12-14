@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AvatarStack } from "@/components/avatar-stack";
-import { DocIcon, LinkIcon, MoreIcon } from "@/components/icons";
+import { ChevronIcon, MoreIcon } from "@/components/icons";
 
 type MenuItem =
   | { type: "link"; href: string; label: string }
@@ -35,6 +35,7 @@ export function DirectoryTable({
   empty: string;
 }) {
   return (
+    <div className="directory-wrap" role="region" aria-label={`Listagem: ${columns.name}`} tabIndex={0}>
     <table className="directory">
       <thead>
         <tr>
@@ -57,7 +58,7 @@ export function DirectoryTable({
             <tr key={row.id} className={row.selected ? "is-selected" : undefined}>
               <td>
                 <div className="name-cell">
-                  <DocIcon tone={row.tone} />
+                  <span className="record-symbol" aria-hidden="true">{row.title.trim().slice(0, 2).toUpperCase()}</span>
                   <Link href={row.href}>{row.title}</Link>
                 </div>
               </td>
@@ -65,11 +66,11 @@ export function DirectoryTable({
                 {row.avatars && row.avatars.length > 0 ? <AvatarStack people={row.avatars} small /> : <span className="when">{row.middle}</span>}
               </td>
               <td className="when">{row.modified}</td>
-              <td className="num">{row.meta}</td>
+              <td className="num"><span className="record-meta" data-status={row.meta}>{row.meta}</span></td>
               <td>
                 <div className="row-actions">
                   <Link className="icon-button" href={row.href} aria-label={`Abrir ${row.title}`}>
-                    <LinkIcon />
+                    <ChevronIcon />
                   </Link>
                   {row.menu.length > 0 ? (
                     <details className="menu">
@@ -103,5 +104,6 @@ export function DirectoryTable({
         )}
       </tbody>
     </table>
+    </div>
   );
 }

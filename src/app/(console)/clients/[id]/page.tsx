@@ -39,7 +39,7 @@ export default async function ClientPage({
 
   return (
     <>
-      <PageHeader title={client.name} />
+      <PageHeader title={client.name} description="Credenciais, endereços e fluxos de autenticação da aplicação." />
       <Notice error={query.error} saved={query.saved} />
       <form className="sheet" action={updateClientAction}>
         <input type="hidden" name="id" value={client.id} />

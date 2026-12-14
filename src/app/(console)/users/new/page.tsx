@@ -21,7 +21,7 @@ export default async function NewUserPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Novo usuário" />
+      <PageHeader title="Novo usuário" description="Cadastre a identidade e configure seus vínculos e permissões." />
       <Notice error={query.error} />
       <form className="panel user-sheet" action={createUserAction}>
         <UserFormTabs

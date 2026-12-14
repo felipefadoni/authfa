@@ -10,7 +10,7 @@ export default async function NewGroupPage({ searchParams }: { searchParams: Pro
   const query = await readParams(searchParams);
   return (
     <>
-      <PageHeader title="Novo grupo" />
+      <PageHeader title="Novo grupo" description="Crie um grupo para organizar os usuários deste realm." />
       <Notice error={query.error} />
       <form className="panel" action={createGroupAction}>
         <label className="field">
@@ -21,9 +21,11 @@ export default async function NewGroupPage({ searchParams }: { searchParams: Pro
           <span>Descrição</span>
           <input name="description" />
         </label>
-        <button className="btn btn-primary" type="submit">
-          Criar grupo
-        </button>
+        <div className="form-actions">
+          <button className="btn btn-primary" type="submit">
+            Criar grupo
+          </button>
+        </div>
       </form>
     </>
   );

@@ -11,7 +11,7 @@ export default async function NewClientPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Novo cliente" />
+      <PageHeader title="Novo cliente" description="Conecte uma aplicação ao realm e defina seus endereços de acesso." />
       <Notice error={query.error} />
       <form className="sheet" action={createClientAction}>
         <p className="lede">O Client ID é gerado ao salvar. O segredo só aparece se o cliente não for público.</p>

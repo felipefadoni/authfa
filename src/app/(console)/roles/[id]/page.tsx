@@ -18,9 +18,9 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <PageHeader title={role.name} />
+      <PageHeader title={role.name} description={role.description || "Consulte os usuários associados a este papel."} />
       <section className="panel">
-        <p className="lede">{role.description || "Sem descrição."}</p>
+        <h2 className="block-title">Usuários associados</h2>
         <ul className="member-list">
           {role.members.map((member) => (
             <li key={member.id}>
@@ -32,7 +32,7 @@ export default async function RolePage({ params }: { params: Promise<{ id: strin
           ))}
           {role.members.length === 0 ? <li>Ninguém com esse papel.</li> : null}
         </ul>
-        <form action={deleteRoleAction}>
+        <form className="form-actions" action={deleteRoleAction}>
           <input type="hidden" name="id" value={role.id} />
           <button className="btn btn-danger" type="submit">
             Remover papel
