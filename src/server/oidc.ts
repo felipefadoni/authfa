@@ -9,6 +9,7 @@ import {
   getClientByClientId,
   getUserById,
   parseJsonList,
+  userAttributeClaims,
   userRoles,
   type ClientRecord,
   type RealmRecord,
@@ -163,6 +164,7 @@ async function tokenResponse(input: {
   issuer: string;
 }) {
   const roles = await userRoles(input.user.id);
+  const attributes = await userAttributeClaims(input.user.id);
   const scope = input.scope || "openid";
   const profile = scope.includes("profile");
   const email = scope.includes("email");
@@ -180,6 +182,7 @@ async function tokenResponse(input: {
         }
       : {}),
     ...(email ? { email: input.user.email, email_verified: Boolean(input.user.email_verified) } : {}),
+    ...attributes,
   };
 
   const accessToken = await signToken(
@@ -348,6 +351,7 @@ export async function userInfo(realmName: string, accessToken: string, issuer: s
     throw new OidcError("invalid_token", 401, "A sessão não está mais ativa.");
   }
   const roles = await userRoles(user.id);
+  const attributes = await userAttributeClaims(user.id);
   return {
     sub: user.id,
     name: `${user.first_name} ${user.last_name}`.trim(),
@@ -357,6 +361,7 @@ export async function userInfo(realmName: string, accessToken: string, issuer: s
     email: user.email,
     email_verified: Boolean(user.email_verified),
     realm_access: { roles },
+    ...attributes,
   };
 }
 

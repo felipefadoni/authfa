@@ -124,6 +124,7 @@ const navPaths = {
   clients: "M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 5h4M8 14h8M8 17h5",
   roles: "M12 3 5 6v6c0 4.2 2.8 6.8 7 8 4.2-1.2 7-3.8 7-8V6l-7-3Z",
   groups: "M4 8.5A2.5 2.5 0 0 1 6.5 6H9v12H6.5A2.5 2.5 0 0 1 4 15.5v-7Zm6-2.5h8A2 2 0 0 1 20 8v9a2 2 0 0 1-2 2h-8V6Z",
+  attributes: "M5 5h14v14H5V5Zm3 4h8M8 12h8M8 16h5",
   sessions: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z",
   events: "M5 6h14v12H5V6Zm0 4h14M8 4v2M16 4v2",
   integrate: "M8 12h8M13 8l4 4-4 4M5 6v12",

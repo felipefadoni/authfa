@@ -1,10 +1,12 @@
 import "server-only";
 
+import type { Knex } from "knex";
 import { getDb } from "@/server/db";
 import {
   DomainError,
   findRealmByName,
   getClientByClientId,
+  normalizeAttributeName,
   parseJsonList,
   type ClientRecord,
   type RealmRecord,
@@ -30,6 +32,7 @@ export type ProvisionedUser = {
   lastName: string;
   enabled: boolean;
   created: boolean;
+  attributes: Record<string, string>;
   group: { id: string; name: string };
 };
 
@@ -108,6 +111,7 @@ export async function provisionUser(input: {
   password: string;
   enabled: boolean;
   groupId: string;
+  attributes: Record<string, string>;
   ip: string;
 }): Promise<ProvisionedUser> {
   const passwordHash = await hashPassword(input.password);
@@ -120,9 +124,44 @@ export async function provisionUser(input: {
       | undefined;
     if (!group) throw new ProvisionError(400, "Grupo não encontrado neste realm.");
 
+    const definitions = (await trx("user_attributes").where({ realm_id: input.realm.id })) as {
+      id: string;
+      name: string;
+      label: string;
+      required: number;
+    }[];
+    const byName = new Map(definitions.map((definition) => [definition.name, definition]));
+    const sent = new Map<string, string>();
+    for (const [name, raw] of Object.entries(input.attributes)) {
+      const definition = byName.get(name);
+      if (!normalizeAttributeName(name) || !definition) {
+        throw new ProvisionError(400, `Campo desconhecido: ${name}.`);
+      }
+      const value = raw.trim();
+      if (value.length > 500) throw new ProvisionError(400, `${definition.label} passa de 500 caracteres.`);
+      sent.set(definition.id, value);
+    }
+
     const existing = (await trx("users")
       .where({ realm_id: input.realm.id, username: input.username })
       .first()) as UserRecord | undefined;
+
+    const stored = existing
+      ? new Map(
+          (
+            (await trx("user_attribute_values")
+              .where({ user_id: existing.id })
+              .select("attribute_id", "value")) as { attribute_id: string; value: string }[]
+          ).map((row) => [row.attribute_id, row.value]),
+        )
+      : new Map<string, string>();
+
+    for (const definition of definitions) {
+      const value = sent.get(definition.id) ?? stored.get(definition.id) ?? "";
+      if (definition.required && !value) {
+        throw new ProvisionError(400, `Preencha ${definition.label}.`);
+      }
+    }
 
     if (!existing) {
       await trx("users").insert({
@@ -141,6 +180,7 @@ export async function provisionUser(input: {
         updated_at: now,
       });
       await trx("user_groups").insert({ user_id: id, group_id: group.id });
+      await writeSentAttributes(trx, id, sent);
       await trx("events").insert({
         id: crypto.randomUUID(),
         realm_id: input.realm.id,
@@ -171,6 +211,7 @@ export async function provisionUser(input: {
     });
     await trx("user_groups").where({ user_id: existing.id }).delete();
     await trx("user_groups").insert({ user_id: existing.id, group_id: group.id });
+    await writeSentAttributes(trx, existing.id, sent);
     await trx("events").insert({
       id: crypto.randomUUID(),
       realm_id: input.realm.id,
@@ -184,6 +225,16 @@ export async function provisionUser(input: {
     return { id: existing.id, created: false, group };
   });
 
+  const attributes = Object.fromEntries(
+    (
+      (await getDb()("user_attribute_values")
+        .join("user_attributes", "user_attributes.id", "user_attribute_values.attribute_id")
+        .where("user_attribute_values.user_id", saved.id)
+        .whereNot("user_attribute_values.value", "")
+        .select("user_attributes.name", "user_attribute_values.value")) as { name: string; value: string }[]
+    ).map((row) => [row.name, row.value]),
+  );
+
   return {
     id: saved.id,
     username: input.username,
@@ -192,6 +243,15 @@ export async function provisionUser(input: {
     lastName: input.lastName,
     enabled: input.enabled,
     created: saved.created,
+    attributes,
     group: saved.group,
   };
+}
+
+async function writeSentAttributes(trx: Knex.Transaction, userId: string, sent: Map<string, string>) {
+  for (const [attributeId, value] of sent) {
+    await trx("user_attribute_values").where({ user_id: userId, attribute_id: attributeId }).delete();
+    if (!value) continue;
+    await trx("user_attribute_values").insert({ user_id: userId, attribute_id: attributeId, value });
+  }
 }

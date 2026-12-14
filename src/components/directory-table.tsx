@@ -17,7 +17,7 @@ export type DirectoryRow = {
   href: string;
   tone: "blue" | "green" | "red" | "orange" | "violet";
   title: string;
-  avatars: { initials: string; color: string; label?: string }[];
+  avatars?: { initials: string; color: string; label?: string }[];
   middle?: string;
   modified: string;
   meta: string;
@@ -62,7 +62,7 @@ export function DirectoryTable({
                 </div>
               </td>
               <td>
-                {row.avatars.length > 0 ? <AvatarStack people={row.avatars} small /> : <span className="when">{row.middle}</span>}
+                {row.avatars && row.avatars.length > 0 ? <AvatarStack people={row.avatars} small /> : <span className="when">{row.middle}</span>}
               </td>
               <td className="when">{row.modified}</td>
               <td className="num">{row.meta}</td>

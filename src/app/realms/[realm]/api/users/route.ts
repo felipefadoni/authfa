@@ -11,6 +11,7 @@ const userPayload = z.object({
   password: z.string().min(8, "A senha precisa de 8 caracteres.").max(128),
   groupId: z.uuid("Informe o id de um grupo."),
   enabled: z.boolean().optional(),
+  attributes: z.record(z.string(), z.string().max(500)).optional(),
 });
 
 function requestIp(request: Request) {
@@ -54,6 +55,7 @@ export async function POST(request: Request, context: { params: Promise<{ realm:
       password: parsed.data.password,
       enabled: parsed.data.enabled ?? true,
       groupId: parsed.data.groupId,
+      attributes: parsed.data.attributes ?? {},
       ip: requestIp(request),
     });
     return NextResponse.json(user, { status: user.created ? 201 : 200 });

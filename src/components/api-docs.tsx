@@ -63,7 +63,10 @@ export function ApiDocs({
   "lastName": "Souza",
   "password": "uma-senha-de-8",
   "groupId": "8c1d0a4e-3c2b-4f1a-9d77-1b2c3d4e5f60",
-  "enabled": true
+  "enabled": true,
+  "attributes": {
+    "matricula": "1042"
+  }
 }`,
       response: `{
   "id": "1f2e3d4c-5b6a-7980-abcd-ef1234567890",
@@ -73,6 +76,9 @@ export function ApiDocs({
   "lastName": "Souza",
   "enabled": true,
   "created": true,
+  "attributes": {
+    "matricula": "1042"
+  },
   "group": {
     "id": "8c1d0a4e-3c2b-4f1a-9d77-1b2c3d4e5f60",
     "name": "operadores"
@@ -80,13 +86,16 @@ export function ApiDocs({
 }`,
       notes: [
         "enabled é opcional. Se faltar, a conta nasce ativa.",
+        "attributes é opcional. A chave é o nome técnico de um campo do realm e o valor vai no token e no userinfo, no mesmo nível do e-mail.",
+        "Campo obrigatório sem valor, nome desconhecido ou valor acima de 500 caracteres devolve 400.",
+        "Na atualização, só os campos enviados em attributes mudam. Os outros ficam como estão.",
         "username aceita letras, números, ponto, _ e -, de 2 a 64 caracteres. A senha precisa de 8 a 128.",
         "Na atualização, created volta false e o status é 200. Na criação, o status é 201.",
         "O grupo anterior do usuário é substituído pelo groupId enviado. Papéis não mudam nesta chamada.",
         "Usuário com papel admin ou realm-admin não pode ser alterado por esta API.",
       ],
       errors: [
-        { status: "400", meaning: "JSON inválido, campo fora do formato ou grupo inexistente neste realm." },
+        { status: "400", meaning: "JSON inválido, campo fora do formato, campo personalizado desconhecido ou grupo inexistente neste realm." },
         { status: "401", meaning: "Basic Auth ausente, cliente inválido, inativo, público ou segredo errado." },
         { status: "403", meaning: "O header Host não está nas URLs permitidas deste cliente." },
         { status: "404", meaning: "O realm da URL não existe." },
@@ -101,7 +110,7 @@ export function ApiDocs({
 
   const curl = selected.method === "GET"
     ? `curl -u CLIENT_ID:SEGREDO \\\n  -H "Host: URL_PERMITIDA_SEM_CAMINHO" \\\n  ${selected.path}`
-    : `curl -u CLIENT_ID:SEGREDO \\\n  -H "Host: URL_PERMITIDA_SEM_CAMINHO" \\\n  -H "Content-Type: application/json" \\\n  -d '{"username":"maria","email":"maria@exemplo.com","firstName":"Maria","lastName":"Souza","password":"uma-senha-de-8","groupId":"ID_DO_GRUPO"}' \\\n  ${selected.path}`;
+    : `curl -u CLIENT_ID:SEGREDO \\\n  -H "Host: URL_PERMITIDA_SEM_CAMINHO" \\\n  -H "Content-Type: application/json" \\\n  -d '{"username":"maria","email":"maria@exemplo.com","firstName":"Maria","lastName":"Souza","password":"uma-senha-de-8","groupId":"ID_DO_GRUPO","attributes":{"matricula":"1042"}}' \\\n  ${selected.path}`;
 
   return (
     <div className="api-docs">

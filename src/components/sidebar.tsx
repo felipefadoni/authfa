@@ -10,6 +10,7 @@ const items = [
   { href: "/clients", label: "Clientes", icon: "clients" },
   { href: "/roles", label: "Papéis", icon: "roles" },
   { href: "/groups", label: "Grupos", icon: "groups" },
+  { href: "/attributes", label: "Campos", icon: "attributes" },
   { href: "/sessions", label: "Sessões", icon: "sessions" },
   { href: "/events", label: "Eventos", icon: "events" },
   { href: "/integrate", label: "Como integrar", icon: "integrate" },

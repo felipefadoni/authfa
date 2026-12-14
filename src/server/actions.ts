@@ -30,6 +30,9 @@ import {
   updateClient,
   updateRealm,
   updateUser,
+  updateUserAttribute,
+  createUserAttribute,
+  deleteUserAttribute,
 } from "@/server/directory";
 import { activeSession } from "@/server/directory";
 import { signSessionToken } from "@/server/token-cookie";
@@ -52,6 +55,16 @@ function readIds(formData: FormData, name: string) {
   return formData
     .getAll(name)
     .filter((value): value is string => typeof value === "string" && value.length > 0);
+}
+
+function readAttributes(formData: FormData) {
+  return formData
+    .getAll("attributeId")
+    .filter((value): value is string => typeof value === "string" && value.length > 0)
+    .map((attributeId) => ({
+      attributeId,
+      value: String(formData.get(`attribute:${attributeId}`) ?? ""),
+    }));
 }
 
 function readUrlList(value: FormDataEntryValue | null, label: string) {
@@ -196,6 +209,7 @@ export async function createUserAction(formData: FormData) {
       enabled: formData.get("enabled") === "on",
       roleIds: readIds(formData, "roleIds"),
       groupIds: readIds(formData, "groupIds"),
+      attributes: readAttributes(formData),
       ip: await requestIp(),
     });
   } catch (error) {
@@ -237,6 +251,7 @@ export async function updateUserAction(formData: FormData) {
       password: password || undefined,
       roleIds: readIds(formData, "roleIds"),
       groupIds: readIds(formData, "groupIds"),
+      attributes: readAttributes(formData),
       ip: await requestIp(),
     });
   } catch (error) {
@@ -392,6 +407,54 @@ export async function deleteRoleAction(formData: FormData) {
     throw error;
   }
   redirect("/roles");
+}
+
+export async function createAttributeAction(formData: FormData) {
+  const context = await requireConsoleContext();
+  try {
+    await createUserAttribute({
+      realmId: context.realm.id,
+      actorId: context.user.id,
+      name: String(formData.get("name") ?? "").trim(),
+      label: String(formData.get("label") ?? "").trim(),
+      required: formData.get("required") === "on",
+      ip: await requestIp(),
+    });
+  } catch (error) {
+    if (error instanceof DomainError) bail("/attributes/new", error.message);
+    throw error;
+  }
+  redirect("/attributes");
+}
+
+export async function updateAttributeAction(formData: FormData) {
+  const context = await requireConsoleContext();
+  const id = String(formData.get("id") ?? "");
+  try {
+    await updateUserAttribute({
+      realmId: context.realm.id,
+      actorId: context.user.id,
+      id,
+      label: String(formData.get("label") ?? "").trim(),
+      required: formData.get("required") === "on",
+      ip: await requestIp(),
+    });
+  } catch (error) {
+    if (error instanceof DomainError) bail(`/attributes/${id}`, error.message);
+    throw error;
+  }
+  redirect(`/attributes/${id}?saved=1`);
+}
+
+export async function deleteAttributeAction(formData: FormData) {
+  const context = await requireConsoleContext();
+  try {
+    await deleteUserAttribute(context.realm.id, context.user.id, String(formData.get("id") ?? ""), await requestIp());
+  } catch (error) {
+    if (error instanceof DomainError) bail("/attributes", error.message);
+    throw error;
+  }
+  redirect("/attributes");
 }
 
 export async function createGroupAction(formData: FormData) {

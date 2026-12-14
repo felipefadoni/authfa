@@ -114,7 +114,7 @@ export default async function IntegratePage() {
           <li>A pessoa entra com usuário e senha.</li>
           <li>O AuthFA devolve a pessoa para a Redirect URI com um código temporário. Esse código vale 2 minutos e só serve uma vez.</li>
           <li>O outro sistema usa esse código, o Client ID e o Segredo para receber o acesso.</li>
-          <li>Com esse acesso, ele busca o nome, o usuário, o e-mail e os papéis da pessoa.</li>
+          <li>Com esse acesso, ele busca o nome, o usuário, o e-mail, os papéis e os campos preenchidos da pessoa.</li>
         </ol>
         <p>O acesso expira no tempo configurado em Ajustes do realm. O outro sistema pode renovar sozinho por até 30 dias. Cada renovação invalida a anterior.</p>
       </Step>
@@ -135,11 +135,15 @@ export default async function IntegratePage() {
   "firstName": "Maria",
   "lastName": "Souza",
   "password": "uma-senha-de-8",
-  "groupId": "id-retornado-em-grupos"
+  "groupId": "id-retornado-em-grupos",
+  "attributes": {
+    "matricula": "1042"
+  }
 }`}</pre>
         <p>
-          <code>enabled</code> é opcional e vale verdadeiro se faltar. Se o usuário já existir, nome, e-mail, senha e o grupo são atualizados. O grupo
-          anterior é substituído. Administradores do realm não podem ser alterados por esta API.
+          <code>enabled</code> e <code>attributes</code> são opcionais. <code>enabled</code> vale verdadeiro se faltar. Em{" "}
+          <code>attributes</code>, a chave é o nome técnico do campo criado em Campos. Se o usuário já existir, nome, e-mail, senha, o grupo e os
+          campos enviados são atualizados. O grupo anterior é substituído. Administradores do realm não podem ser alterados por esta API.
         </p>
       </Step>
 

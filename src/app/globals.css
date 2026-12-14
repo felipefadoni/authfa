@@ -676,6 +676,132 @@ input[type="checkbox"]:checked:focus,
   padding-top: 2px;
 }
 .form-actions form { margin: 0; }
+.user-sheet {
+  gap: 0;
+  padding: 0;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  box-shadow: none;
+  overflow: hidden;
+}
+.user-sheet > .lede {
+  margin: 0;
+  padding: 14px 20px 0;
+  font-size: 13px;
+  color: #8a8a8a;
+}
+.user-tabs {
+  display: flex;
+  gap: 20px;
+  padding: 0 20px;
+  border-bottom: 1px solid #efefef;
+}
+.user-tabs button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8a8a8a;
+  font-size: 13px;
+  font-weight: 600;
+}
+.user-tabs button.active { color: #1c1c1c; border-bottom-color: #1c1c1c; }
+.user-form { display: block; }
+.user-panel { display: grid; }
+.user-panel[hidden] { display: none; }
+.user-grid { display: grid; grid-template-columns: 1fr 1fr; }
+.user-span { grid-column: 1 / -1; }
+.user-sheet .field {
+  gap: 6px;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f3f3f1;
+}
+.user-sheet .field > span {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #667085;
+}
+.user-sheet .field small {
+  color: #b0b0b0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.user-sheet .field input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #ececec;
+  border-radius: 8px;
+  background: white;
+}
+.user-sheet .field input:focus {
+  outline: none;
+  border-color: #1c1c1c;
+  box-shadow: 0 0 0 3px rgba(28, 28, 28, 0.06);
+}
+.user-flags {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.user-sheet .check {
+  width: auto;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-bottom: 1px solid #f3f3f1;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 550;
+}
+.user-flags .check + .check { border-left: 1px solid #f3f3f1; }
+.user-sheet .check:hover,
+.user-sheet .check:has(input:checked) { background: #fafafa; }
+.user-block { display: grid; }
+.user-block header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 20px;
+  border-bottom: 1px solid #f3f3f1;
+  background: #fafafa;
+}
+.user-block h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #667085;
+}
+.user-block header span {
+  color: #98a2b3;
+  font-size: 12px;
+  font-weight: 600;
+}
+.user-sheet .check-grid { grid-template-columns: 1fr 1fr; gap: 0; }
+.user-sheet .check-grid .check:nth-child(odd) { border-right: 1px solid #f3f3f1; }
+.user-empty { margin: 0; padding: 28px 20px; color: #98a2b3; font-size: 13px; }
+.user-empty a { color: #1c1c1c; font-weight: 650; }
+.user-sheet .sheet-actions {
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 0;
+}
+@media (max-width: 760px) {
+  .user-grid,
+  .user-flags,
+  .user-sheet .check-grid { grid-template-columns: 1fr; }
+  .user-flags .check + .check,
+  .user-sheet .check-grid .check:nth-child(odd) { border-left: 0; border-right: 0; }
+}
 .btn {
   display: inline-flex;
   align-items: center;

@@ -67,6 +67,20 @@ export type GroupRecord = {
   created_at: string;
 };
 
+export type UserAttributeRecord = {
+  id: string;
+  realm_id: string;
+  name: string;
+  label: string;
+  required: number;
+  created_at: string;
+};
+
+export type AttributeValue = {
+  attributeId: string;
+  value: string;
+};
+
 export type Avatar = { initials: string; color: string; label: string };
 
 type Member = {
@@ -77,6 +91,28 @@ type Member = {
 };
 
 const ADMIN_ROLE_NAMES = ["admin", "realm-admin"];
+const ATTRIBUTE_NAME = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
+const RESERVED_CLAIMS = new Set([
+  "sub",
+  "name",
+  "given_name",
+  "family_name",
+  "preferred_username",
+  "email",
+  "email_verified",
+  "realm_access",
+  "azp",
+  "scope",
+  "sid",
+  "typ",
+  "iss",
+  "aud",
+  "exp",
+  "iat",
+  "nbf",
+  "jti",
+  "nonce",
+]);
 
 async function database() {
   await ready();
@@ -296,13 +332,167 @@ export async function getUser(realmId: string, userId: string) {
   const roleLinks = (await db("user_roles").where({ user_id: userId }).select("role_id")) as { role_id: string }[];
   const groupLinks = (await db("user_groups").where({ user_id: userId }).select("group_id")) as { group_id: string }[];
 
+  const attributes = await listUserAttributes(realmId);
+  const stored = await attributeValuesFor(userId);
+
   return {
     user,
     roles,
     groups,
     roleIds: roleLinks.map((link) => link.role_id),
     groupIds: groupLinks.map((link) => link.group_id),
+    attributes: attributes.map((attribute) => ({
+      ...attribute,
+      value: stored.get(attribute.id) ?? "",
+    })),
   };
+}
+
+export function normalizeAttributeName(name: string) {
+  const trimmed = name.trim();
+  if (!ATTRIBUTE_NAME.test(trimmed) || RESERVED_CLAIMS.has(trimmed)) return null;
+  return trimmed;
+}
+
+export async function listUserAttributes(realmId: string) {
+  const db = await database();
+  return (await db("user_attributes").where({ realm_id: realmId }).orderBy("label")) as UserAttributeRecord[];
+}
+
+export async function getUserAttribute(realmId: string, id: string) {
+  const db = await database();
+  return (await db("user_attributes").where({ realm_id: realmId, id }).first()) as UserAttributeRecord | undefined;
+}
+
+async function attributeValuesFor(userId: string) {
+  const db = await database();
+  const rows = (await db("user_attribute_values").where({ user_id: userId }).select("attribute_id", "value")) as {
+    attribute_id: string;
+    value: string;
+  }[];
+  return new Map(rows.map((row) => [row.attribute_id, row.value]));
+}
+
+export async function userAttributeClaims(userId: string) {
+  const db = await database();
+  const rows = (await db("user_attribute_values")
+    .join("user_attributes", "user_attributes.id", "user_attribute_values.attribute_id")
+    .where("user_attribute_values.user_id", userId)
+    .whereNot("user_attribute_values.value", "")
+    .select("user_attributes.name", "user_attribute_values.value")) as { name: string; value: string }[];
+  return Object.fromEntries(rows.map((row) => [row.name, row.value]));
+}
+
+async function assertAttributeValues(
+  trx: Knex.Transaction,
+  realmId: string,
+  values: AttributeValue[],
+) {
+  const definitions = (await trx("user_attributes").where({ realm_id: realmId })) as UserAttributeRecord[];
+  const allowed = new Set(definitions.map((definition) => definition.id));
+  const byId = new Map(values.map((item) => [item.attributeId, item.value.trim()]));
+  if ([...byId.keys()].some((id) => !allowed.has(id))) {
+    throw new DomainError("Há um campo que não pertence a este realm.");
+  }
+  for (const definition of definitions) {
+    const value = byId.get(definition.id) ?? "";
+    if (definition.required && !value) {
+      throw new DomainError(`Preencha ${definition.label}.`);
+    }
+    if (value.length > 500) {
+      throw new DomainError(`${definition.label} passa de 500 caracteres.`);
+    }
+  }
+  return definitions.map((definition) => ({
+    attributeId: definition.id,
+    value: byId.get(definition.id) ?? "",
+  }));
+}
+
+async function replaceAttributeValues(trx: Knex.Transaction, userId: string, values: AttributeValue[]) {
+  await trx("user_attribute_values").where({ user_id: userId }).delete();
+  const filled = values.filter((item) => item.value.length > 0);
+  if (filled.length === 0) return;
+  await trx("user_attribute_values").insert(
+    filled.map((item) => ({ user_id: userId, attribute_id: item.attributeId, value: item.value })),
+  );
+}
+
+export async function createUserAttribute(input: {
+  realmId: string;
+  actorId: string;
+  name: string;
+  label: string;
+  required: boolean;
+  ip: string;
+}) {
+  const name = normalizeAttributeName(input.name);
+  if (!name) throw new DomainError("O nome do campo usa letras, números e _, e não pode repetir um dado do login.");
+  const label = input.label.trim();
+  if (!label || label.length > 80) throw new DomainError("Informe um rótulo de até 80 caracteres.");
+
+  const db = await database();
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  try {
+    await db.transaction(async (trx) => {
+      await trx("user_attributes").insert({
+        id,
+        realm_id: input.realmId,
+        name,
+        label,
+        required: input.required ? 1 : 0,
+        created_at: now,
+      });
+      await trx("events").insert({
+        id: crypto.randomUUID(),
+        realm_id: input.realmId,
+        type: "ATTRIBUTE_CREATED",
+        user_id: input.actorId,
+        details: name,
+        ip: input.ip,
+        created_at: now,
+      });
+    });
+  } catch (error) {
+    if (error instanceof Error && (error.message.includes("UNIQUE") || error.message.includes("unique"))) {
+    throw new DomainError("Já existe um campo com esse nome.");
+  }
+  throw error;
+  }
+  return id;
+}
+
+export async function updateUserAttribute(input: {
+  realmId: string;
+  actorId: string;
+  id: string;
+  label: string;
+  required: boolean;
+  ip: string;
+}) {
+  const label = input.label.trim();
+  if (!label || label.length > 80) throw new DomainError("Informe um rótulo de até 80 caracteres.");
+  const db = await database();
+  const updated = await db("user_attributes")
+    .where({ id: input.id, realm_id: input.realmId })
+    .update({ label, required: input.required ? 1 : 0 });
+  if (!updated) throw new DomainError("Campo não encontrado.");
+  await recordEvent({
+    realmId: input.realmId,
+    type: "ATTRIBUTE_UPDATED",
+    userId: input.actorId,
+    details: input.id,
+    ip: input.ip,
+  });
+}
+
+export async function deleteUserAttribute(realmId: string, actorId: string, id: string, ip: string) {
+  const db = await database();
+  const attribute = (await db("user_attributes").where({ id, realm_id: realmId }).first()) as UserAttributeRecord | undefined;
+  if (!attribute) throw new DomainError("Campo não encontrado.");
+  await db("user_attributes").where({ id }).delete();
+  await recordEvent({ realmId, type: "ATTRIBUTE_DELETED", userId: actorId, details: attribute.name, ip });
 }
 
 async function assertRealmIds(trx: Knex.Transaction, table: "roles" | "groups", realmId: string, ids: string[]) {
@@ -343,6 +533,7 @@ export async function createUser(input: {
   enabled: boolean;
   roleIds: string[];
   groupIds: string[];
+  attributes: AttributeValue[];
   ip: string;
 }) {
   const db = await database();
@@ -353,6 +544,7 @@ export async function createUser(input: {
   await db.transaction(async (trx) => {
     await assertRealmIds(trx, "roles", input.realmId, input.roleIds);
     await assertRealmIds(trx, "groups", input.realmId, input.groupIds);
+    const attributes = await assertAttributeValues(trx, input.realmId, input.attributes);
     const duplicate = await trx("users").where({ realm_id: input.realmId, username: input.username }).first();
     if (duplicate) throw new DomainError("Já existe um usuário com esse nome.");
 
@@ -383,6 +575,7 @@ export async function createUser(input: {
     if (input.groupIds.length > 0) {
       await trx("user_groups").insert(input.groupIds.map((groupId) => ({ user_id: id, group_id: groupId })));
     }
+    await replaceAttributeValues(trx, id, attributes);
     await trx("events").insert({
       id: crypto.randomUUID(),
       realm_id: input.realmId,
@@ -408,6 +601,7 @@ export async function updateUser(input: {
   password?: string;
   roleIds: string[];
   groupIds: string[];
+  attributes: AttributeValue[];
   ip: string;
 }) {
   const db = await database();
@@ -422,6 +616,7 @@ export async function updateUser(input: {
     await assertRealmIds(trx, "roles", input.realmId, input.roleIds);
     await assertRealmIds(trx, "groups", input.realmId, input.groupIds);
     await assertKeepsAdministrator(trx, input.realmId, input.userId, input.roleIds);
+    const attributes = await assertAttributeValues(trx, input.realmId, input.attributes);
 
     await trx("users")
       .where({ id: input.userId })
@@ -441,6 +636,7 @@ export async function updateUser(input: {
     if (input.groupIds.length > 0) {
       await trx("user_groups").insert(input.groupIds.map((groupId) => ({ user_id: input.userId, group_id: groupId })));
     }
+    await replaceAttributeValues(trx, input.userId, attributes);
     await trx("events").insert({
       id: crypto.randomUUID(),
       realm_id: input.realmId,
@@ -466,6 +662,7 @@ export async function setUserEnabled(realmId: string, actorId: string, userId: s
     enabled,
     roleIds: detail.roleIds,
     groupIds: detail.groupIds,
+    attributes: detail.attributes.map((attribute) => ({ attributeId: attribute.id, value: attribute.value })),
     ip,
   });
 }
